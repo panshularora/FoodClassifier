@@ -1,73 +1,32 @@
-# 🍛 Indian Food Classifier
+# Indian Food Classifier (ResNet-18 transfer learning + FastAPI)
 
-A simple **Deep Learning + FastAPI web app** that classifies Indian food images into different categories.  
-Built using **PyTorch**, **FastAPI**, and **HTML/CSS frontend**.
+A small learning project. A ResNet-18 pretrained on ImageNet, with a new classification head, labels photos of **20 dishes**: burger, butter naan, chai, chapati, chole bhature, dal makhani, dhokla, fried rice, idli, jalebi, kaathi rolls, kadai paneer, kulfi, masala dosa, momos, paani puri, pakode, pav bhaji, pizza, samosa. A FastAPI app serves the model with an HTML upload page.
 
----
+## What was actually done
+- **Model:** torchvision ResNet-18 (`IMAGENET1K_V1`). The backbone is frozen, and a new head (Linear 512→256, ReLU, Dropout 0.3, Linear 256→20) is trained with Adam (lr 1e-3).
+- **Training:** in `food_classifier.ipynb`, run for **1 epoch** on a random 80/20 split of the dataset (images resized to 224×224, ImageNet normalisation, no augmentation).
+- **Result:** the saved notebook output reports **77.27% validation accuracy after 1 epoch**. That is one run, with no fixed seed and no separate test set, so treat it as a rough baseline.
+- **Serving:** `app.py` loads `indian_food_classifier.pth` and exposes `POST /predict/`. `static/` holds the upload page.
 
-## 🚀 Features
-- 🧠 Deep learning model trained on Indian food dataset  
-- ⚡ Backend powered by **FastAPI**  
-- 🌐 Simple, clean frontend for image upload and prediction  
-- 🔍 Real-time image classification  
-- 🐳 Ready to deploy on Docker, Render, or any cloud platform
+This uses PyTorch only. There is no TensorFlow version.
 
----
-
-## 🧩 Tech Stack
-**Backend:** FastAPI, Python  
-**Model:** PyTorch / TensorFlow (depending on your version)  
-**Frontend:** HTML, CSS, JS  
-**Deployment:** GitHub + (optional) Render / Docker
-
----
-
-## 🛠️ Project Structure
-**food-classifier**
-**app.py # FastAPI backend**
-**model/ # Trained model files**
-**static/ # Frontend (HTML, CSS, JS)**
-**requirements.txt # Dependencies**
-**README.md**
-
----
-
-## ⚙️ Installation
-
-Clone the repository:
-git clone https://github.com/panshularora/indian-food-classifier.git
-cd indian-food-classifier
-Create and activate a virtual environment:
-
-python -m venv venv
-venv\Scripts\activate  # For Windows
-Install dependencies:
-
+## Run
+```bash
 pip install -r requirements.txt
-Run the app:
-
 uvicorn app:app --reload
-Open in browser:
-👉 http://127.0.0.1:8000/
+# open http://127.0.0.1:8000/
+```
+Endpoints: `POST /predict/` (multipart `file`), returns `{"predicted_class": ...}`; `GET /health`; the upload page is at `/`.
 
-🖼️ Example
-Upload an image of any Indian dish like biryani, idli, or samosa and the model predicts the food name with accuracy.
+> Earlier versions mounted the static page at `/` *before* declaring `/predict/`. The mount caught every path, so predictions failed with 405. `app.py` now mounts the page last. I reproduced both the bug and the fix with a minimal FastAPI app.
 
-🌐 Deployment
-You can easily deploy this app using:
-Render
-Railway
-Docker
-Hugging Face Spaces
+## Repo notes
+- `static/index.html` posts to the hard-coded `http://127.0.0.1:8000/predict`. Use the relative path `/predict/` before deploying anywhere.
+- `dataset/` (6,271 files) and the 45 MB `.pth` are committed, which makes the repo very large. Moving them to Git LFS, a release asset, or a download script would shrink it (this needs a history rewrite, so it is optional).
+- The dataset path in the notebook is a local Windows path. Change `DATA_DIR` before re-running.
 
-💡 Future Improvements
-Add more food categories 🍲
-Improve model accuracy
-Create a React frontend
-Add nutrition or calorie prediction
+## Next steps
+Train for more epochs with augmentation and a fixed seed; unfreeze the last block; report per-class accuracy and a confusion matrix on a held-out test split.
 
-🧑‍💻 Author
-Panshul Arora
-📬 Contributions & suggestions are welcome!
-⭐ Don’t forget to star the repo if you found it useful :)
-
+## Stack
+Python, PyTorch, torchvision, FastAPI, Pillow, HTML/CSS/JS.

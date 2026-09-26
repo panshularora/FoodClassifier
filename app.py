@@ -12,7 +12,6 @@ from fastapi.staticfiles import StaticFiles
 # ✅ Initialize app
 # ============================================================
 app = FastAPI(title="🍛 Indian Food Classifier API")
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
 # ============================================================
 # ✅ Load model and labels
 # ============================================================
@@ -46,7 +45,7 @@ model.eval()
 # ============================================================
 # ✅ Define endpoint
 # ============================================================
-@app.get("/")
+@app.get("/health")
 def root():
     return {"message": "Welcome to the Indian Food Classifier API 🍛"}
 
@@ -70,3 +69,7 @@ async def predict(file: UploadFile = File(...)):
 
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
+
+
+# Mount the upload page LAST so it does not shadow /predict/ (a mount at "/" matches every path).
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
