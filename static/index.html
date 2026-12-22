@@ -24,26 +24,43 @@
         const result = document.getElementById("result");
         const preview = document.getElementById("preview");
 
+        // The model only sees 224x224, so shrink big phone photos before uploading.
+        async function shrink(file, max = 800) {
+            try {
+                const bitmap = await createImageBitmap(file);
+                const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(bitmap.width * scale);
+                canvas.height = Math.round(bitmap.height * scale);
+                canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                return await new Promise((done) => canvas.toBlob((b) => done(b || file), "image/jpeg", 0.92));
+            } catch {
+                return file;
+            }
+        }
+
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
 
             const file = fileInput.files[0];
             if (!file) return;
 
-            // show preview
             preview.src = URL.createObjectURL(file);
             result.textContent = "Processing... ⏳";
 
             const formData = new FormData();
-            formData.append("file", file);
+            formData.append("file", await shrink(file), "photo.jpg");
 
-            const response = await fetch("http://127.0.0.1:8000/predict", {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await response.json();
-            result.textContent = `Prediction: ${data.class} 🍲`;
+            try {
+                const response = await fetch("/predict/", { method: "POST", body: formData });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Prediction failed.");
+                const name = data.predicted_class.replaceAll("_", " ");
+                const sure = data.confidence ? ` (${Math.round(data.confidence * 100)}% confident)` : "";
+                result.textContent = `Prediction: ${name}${sure} 🍲`;
+            } catch (err) {
+                result.textContent = err.message || "Something went wrong. Please try again.";
+            }
         });
     </script>
 </body>

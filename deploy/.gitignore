@@ -1,0 +1,4 @@
+model.onnx
+static/
+.vercel
+__pycache__/
